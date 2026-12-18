@@ -149,3 +149,43 @@ audio{width:100%}
 /* abertura: retrato sem fundo, some no preto */
 .capa.inicio img{width:auto;max-width:100%;height:50dvh;max-height:none;object-fit:contain;object-position:50% 100%;border-radius:0;margin:0 auto -44px;-webkit-mask-image:linear-gradient(#000 68%,transparent);mask-image:linear-gradient(#000 68%,transparent)}
 .capa.inicio h1{position:relative}
+
+/* primeira tela: escolher a pressão ou a dúvida */
+.perg{font-size:clamp(34px,10.5vw,50px)}
+.sub{font-size:19px;margin:12px 0 0;color:var(--creme)}
+.grupo{font-size:22px;margin:30px 0 12px;color:var(--mostarda-2)}
+.escolha{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.escolha .op{margin:0;padding:14px;display:flex;flex-direction:column;justify-content:flex-start}
+.escolha .op:last-child:nth-child(odd){grid-column:1/-1}
+.escolha .op b{line-height:1.25}
+.escolha .op span{display:block;font-size:14px;line-height:1.35;margin-top:4px}
+@media(max-width:340px){.escolha{grid-template-columns:1fr}}
+
+
+/* computador: usa a largura, sem mudar o celular */
+@media(min-width:900px){
+main{max-width:680px;padding-top:48px}
+main:has(.escolha){max-width:1040px}
+main:has(.capa.inicio){max-width:1040px}
+.escolha{grid-template-columns:repeat(4,1fr);gap:12px}
+.escolha .op:last-child:nth-child(odd){grid-column:auto}
+.escolha .op{padding:18px}
+.grupo+.escolha:last-of-type{grid-template-columns:repeat(5,1fr)}
+.op,.bt,.chips button,.niv button,.grade button,#nav button{transition:border-color .15s,background .15s}
+.op:hover,.chips button:hover,.niv button:hover,.bt.sec:hover{border-color:var(--mostarda);background:#1c1608}
+.bt:not(.sec):hover,#sos:hover{background:var(--mostarda-2)}
+main:has(.escolha) .bt{max-width:420px}
+.capa.inicio{display:grid;grid-template-columns:1fr 1fr;column-gap:56px;grid-template-rows:1fr auto auto auto 1fr;min-height:calc(100dvh - 240px)}
+.capa.inicio img{grid-row:1/6;height:min(72dvh,640px);margin:0;justify-self:center}
+.capa.inicio h1{grid-row:2}
+.capa.inicio p{grid-row:3}
+.capa.inicio .bt{grid-row:4;align-self:start}
+.capa.inicio .lk{grid-row:5}
+.capa:not(.inicio){justify-content:center}
+#sos{left:auto;right:32px;transform:none;bottom:84px;width:220px;box-shadow:0 0 0 6px var(--preto)}
+.capa.inicio .lk{justify-self:start;align-self:start}
+.capa{min-height:min(560px,calc(100dvh - 240px))}
+#nav button{max-width:170px;font-size:16px}
+.passo{font-size:38px}
+.roda{width:min(38dvh,320px)}
+}

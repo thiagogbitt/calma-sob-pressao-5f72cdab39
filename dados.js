@@ -5,7 +5,7 @@ const CONFIG = {
   // Pôr true quando os 21 áudios gravados estiverem em audios/dia-01.mp3 até audios/dia-21.mp3
   audios: false,
   linkLivro: "https://thiagogbitt.github.io/livroateofim/",
-  versao: "2.2"
+  versao: "2.3"
 };
 
 const SEMANAS = [
@@ -56,14 +56,14 @@ const FELIZ = [
 
 // Silêncio no caos: limpa o pensamento e fica no intervalo
 const SILENCIO = [
-  ["Feche os olhos, se puder.",6,.1],
-  ["Os pensamentos vão passar. Não brigue com nenhum.",9,.1],
-  ["Cada vez que soltar o ar, deixe um ir embora.",13,.08],
-  ["Entre um pensamento e outro existe um espaço vazio. Procure esse espaço.",12,.07],
+  ["Feche os olhos. Agora.",6,.1],
+  ["Pensamento vem, pensamento vai. Não siga nenhum.",9,.1],
+  ["Solte o ar e largue um por um.",13,.08],
+  ["Entre um pensamento e outro existe um espaço vazio. Ache esse espaço.",12,.07],
   ["É o silêncio no caos. É nesse intervalo que o sniper age.",10,.06],
-  ["Fique nele. Agora não tem nada para resolver.",15,.06],
-  ["Não force. Deixe o corpo fazer o que ele já sabe.",12,.06],
-  ["Guarde essa calma. Quanto mais você vem aqui, mais fácil fica voltar.",8,.1]
+  ["Fique nele. Nada para resolver agora.",15,.06],
+  ["Não brigue com o corpo. Ele sabe o que fazer.",12,.06],
+  ["Guarde isso. Na próxima, você volta mais rápido.",8,.1]
 ];
 
 const BONS = ["Eu já passei por coisa difícil.","Uma coisa de cada vez.","Quem eu amo merece a minha calma.","Isso vai passar.","Eu não estou sozinho.","Deus está comigo.","Até o fim."];
@@ -106,28 +106,66 @@ const PENS = {
   funciona:{ t:"Isso não funciona comigo.", q:"Não funcionou nenhuma vez, ou ainda não deu tempo?", r:["Não dei tempo","Melhorou um pouco","Não mudou nada"], v:"No começo é estranho mesmo. Treine mais alguns dias. Se nada mudar, procure um profissional.", s:"mergulho" }
 };
 
-// Botão Apertou agora · cada problema tem a sua respiração (r), a sua fala (f) e os seus pensamentos (p)
+// O que está incomodando: pressões e dúvidas. É a primeira tela do aplicativo e o botão Apertou agora · cada problema tem a sua respiração (r), a sua fala (f) e os seus pensamentos (p)
 const CRISES = {
   explodir: { n:"Vou explodir", d:"Raiva subindo, vontade de responder.", r:"longa",
-    f:[["Saia de perto agora. Vá para outro lugar.",6],["Diga em voz alta: agora não, eu vou respirar.",7],["Muita gente sente isso. Você está aprendendo a se conhecer.",6]],
+    f:[["Saia de perto agora. Vá para outro lugar.",6],["Diga em voz alta: agora não, eu vou respirar.",7],["Todo mundo sente. Quem treina controla.",6]],
     p:["proposito","serio","barato","respeita","assim","funciona"],
     a:["Vou ficar longe até esfriar","Vou responder só amanhã","Vou falar mais baixo e mais devagar"] },
   travar: { n:"Travei", d:"Não consigo decidir nem começar.", r:"caixa",
-    f:[["Fique de pé, se puder.",5],["Diga em voz alta: eu vou dar um passo.",7],["Todo mundo trava. Quanto mais você treina, mais rápido sai.",6]],
+    f:[["De pé. Se não der, endireite as costas.",5],["Diga em voz alta: eu vou dar um passo.",7],["Todo mundo trava. Quem treina sai mais rápido.",6]],
     p:["consigo","acabou","tudo","hora","funciona"],
     a:["Vou fazer só dez minutos","Vou escolher a menor parte","Vou pedir ajuda a alguém"] },
   remoer: { n:"A cabeça não desliga", d:"O mesmo problema rodando sem parar.", r:"pausa",
-    f:[["Largue o que está na sua mão.",5],["Diga em voz alta: agora eu vou fazer silêncio.",7],["Muita gente passa por isso, ainda mais à noite.",6]],
+    f:[["Largue o que está na sua mão.",5],["Diga em voz alta: agora eu vou fazer silêncio.",7],["A cabeça aumenta o problema. Não vá atrás dela.",6]],
     p:["errado","estrago","pensar","conta","funciona"],
     a:["Vou cuidar disso amanhã cedo","Vou deixar o celular longe","Vou voltar para quem está comigo"] },
   aperto: { n:"Peito apertado", d:"Ansiedade, coração acelerado.", r:"curta",
-    f:[["Procure um lugar e sente. Os dois pés no chão.",6],["Diga em voz alta: eu vou respirar devagar.",7],["Se a dor é forte, pare e ligue 192. Se não é, vamos devagar.",9]],
+    f:[["Procure um lugar e sente. Os dois pés no chão.",6],["Diga em voz alta: eu vou respirar devagar.",7],["Todo mundo sente. Quem treina controla.",6]],
     p:["comigo","soeu","passar","conta","funciona"],
     a:["Vou ligar para alguém de confiança","Vou beber água e ficar sentado","Vou marcar um médico para conferir"] },
   decidir: { n:"Vou falar ou decidir sob pressão", d:"Reunião, conversa difícil, cobrança.", r:"caixa",
-    f:[["Ponha os dois pés firmes no chão.",5],["Diga em voz alta: eu vou com calma.",7],["Quase todo mundo fica tenso nessa hora.",5]],
+    f:[["Ponha os dois pés firmes no chão.",5],["Diga em voz alta: eu vou com calma.",7],["Tensão é sinal de que importa. Siga firme.",5]],
     p:["nervoso","travarei","pronto","acabou","funciona"],
-    a:["Vou falar devagar","Vou ouvir antes de responder","Vou pedir um tempo para pensar"] }
+    a:["Vou falar devagar","Vou ouvir antes de responder","Vou pedir um tempo para pensar"] },
+  muita: { n:"Muita coisa ao mesmo tempo", d:"Trabalho, casa e conta cobrando juntos.", r:"caixa",
+    f:[["Pare. Nada disso se resolve neste minuto.",7],["Diga em voz alta: uma coisa de cada vez.",7],["Todo mundo sente. Quem treina controla.",6]],
+    p:["tudo","conta","consigo","hora","funciona"],
+    a:["Vou escolher uma coisa só","Vou deixar o resto para amanhã","Vou pedir ajuda a alguém"] },
+  dinheiro: { n:"Dinheiro apertando", d:"Conta, dívida, medo de faltar.", r:"pausa",
+    f:[["Largue o celular. Agora você não vai fazer conta.",6],["Diga em voz alta: eu vou respirar devagar.",7],["A cabeça aumenta o problema. Não vá atrás dela.",6]],
+    p:["errado","conta","tudo","pensar","funciona"],
+    a:["Vou ver as contas amanhã, com calma","Vou conversar com alguém de confiança","Não vou fazer dívida no aperto"] },
+  // Dúvidas: um pensamento só, então a condução vai direto para a pergunta
+  dvConta: { g:"duvida", n:"Será que eu dou conta?", d:"Parece maior do que você.", r:"caixa",
+    f:[["Quem leva a missão a sério também duvida.",6],["Diga em voz alta: eu vou com calma.",7],["Todo mundo sente. Quem treina controla.",6]],
+    p:["conta"],
+    a:["Vou fazer só o próximo passo","Vou pedir ajuda a alguém","Vou descansar um pouco antes"] },
+  dvErrado: { g:"duvida", n:"E se der tudo errado?", d:"A cabeça já contou o pior final.", r:"pausa",
+    f:[["Sua cabeça está tentando adivinhar o futuro. Volte para cá.",7],["Diga em voz alta: eu vou com calma.",7],["Todo mundo sente. Quem treina controla.",6]],
+    p:["errado"],
+    a:["Vou cuidar só do que depende de mim","Vou voltar para o que estou fazendo","Vou conversar com alguém de confiança"] },
+  dvPensar: { g:"duvida", n:"O que vão pensar de mim?", d:"Medo de ser julgado.", r:"caixa",
+    f:[["Saia da cabeça dos outros. Volte para a sua.",6],["Diga em voz alta: eu vou com calma.",7],["Todo mundo sente. Quem treina controla.",6]],
+    p:["pensar"],
+    a:["Vou fazer assim mesmo","Vou ouvir só quem quer o meu bem","Vou largar o celular um pouco"] },
+  dvPronto: { g:"duvida", n:"Será que estou pronto?", d:"Falta coragem para começar.", r:"caixa",
+    f:[["Ninguém começa pronto. Fica pronto fazendo.",6],["Diga em voz alta: eu vou com calma.",7],["Todo mundo sente. Quem treina controla.",6]],
+    p:["pronto"],
+    a:["Vou com o que eu tenho","Vou treinar uma vez antes","Vou pedir ajuda a quem já fez"] },
+  dvHora: { g:"duvida", n:"Será que é a hora certa?", d:"Uma decisão que não sai do lugar.", r:"pausa",
+    f:[["Não decida agora. Primeiro, limpe a cabeça.",7],["Diga em voz alta: eu vou com calma.",7],["Todo mundo sente. Quem treina controla.",6]],
+    p:["hora"],
+    a:["Vou começar por dez minutos","Vou decidir depois de dormir","Vou ouvir alguém de confiança"] }
+};
+
+// Falas das telas, entre uma sessão e outra (áudio em voz.js)
+const FALAS = {
+  abre:"O que está incomodando você agora? Toque, e eu conduzo você.",
+  nivel:"Quanto está apertando? Marque de zero a dez.",
+  pens:"O que sua cabeça está dizendo? Toque na frase mais parecida.",
+  bom:"Agora, escolha o pensamento que fica.",
+  acao:"E agora, o que você vai fazer?"
 };
 
 // t título · r respiração do dia · h história · m missão · p pergunta · o opções para tocar (pode mais de uma)
@@ -230,4 +268,4 @@ const RETRATO = [
 ];
 const FREQ = ["Nunca","Um dia","Alguns dias","Quase todo dia"];
 
-if (typeof module !== "undefined") module.exports = {DIAS, SEMANAS, RESP, PRESENCA, SILENCIO, BONS, SARGENTO, PENS, CRISES, RETRATO, FREQ, ORIGENS, REACOES};
+if (typeof module !== "undefined") module.exports = {DIAS, SEMANAS, RESP, PRESENCA, SILENCIO, BONS, SARGENTO, PENS, CRISES, FALAS, RETRATO, FREQ, ORIGENS, REACOES};

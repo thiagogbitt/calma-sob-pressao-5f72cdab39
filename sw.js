@@ -1,6 +1,6 @@
 // Rede primeiro; sem internet, usa a cópia guardada.
-const C = "calma-3"; // subir a cada publicação, junto com o ?v= do index.html
-importScripts("voz.js?v=2.2");
+const C = "calma-4"; // subir a cada publicação, junto com o ?v= do index.html
+importScripts("voz.js?v=2.3");
 const novo = l => l.map(f => new Request(f, {cache:"reload"})); // ignora o que o navegador guardou
 const F = ["./","index.html","estilo.css","dados.js","voz.js","app.js","manifest.json","assets/archivo.woff2","assets/sargento.webp","assets/icone.svg"];
 const V = [...new Set(Object.values(VOZ))].map(a => "voz/" + a);

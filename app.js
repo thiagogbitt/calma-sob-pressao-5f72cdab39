@@ -56,11 +56,12 @@ function carregar(t) {
   if (!audios.has(t)) audios.set(t, fetch("voz/" + VOZ[t]).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => som.decodeAudioData(b, ok, no))).catch(() => { audios.delete(t); return null; }));
   return audios.get(t);
 }
-const calar = () => { try { tocando?.stop(); } catch {} tocando = null; };
+let vez = 0; // cada fala nova, ou cada troca de tela, cancela a anterior
+const calar = () => { vez++; try { tocando?.stop(); } catch {} tocando = null; };
 async function falar(t, de = 0) {
   calar(); if (!S.som) return;
-  const s = T, i = T?.i, ini = Date.now(), b = await carregar(t);
-  if (!b || T !== s || T?.i !== i || T?.pausa || !S.som || Date.now() - ini > 1500) return; // chegou tarde: não fala por cima da próxima cena
+  const minha = vez, ini = Date.now(), b = await carregar(t);
+  if (!b || vez !== minha || T?.pausa || !S.som || Date.now() - ini > 1500) return; // chegou tarde: não fala por cima da próxima cena
   if (de >= b.duration) return;
   calar(); const f = som.createBufferSource(); f.buffer = b; f.connect(som.destination); f.start(0, de); tocando = f;
 }
@@ -112,25 +113,28 @@ const tarefa = (a, ok, t, p, n) => `<button class="tarefa ${ok ? "ok" : ""}" dat
 const voltar = (t, n, l = "Voltar") => `<button class="lk" data-a="ir" data-t="${t}" data-n="${n || 0}">${l}</button>`;
 const fala = t => `<p class="fala"><b>Sargento Bittencourt</b>${t}</p>`;
 const CVV = `<p class="alerta">Se você pensa em se machucar, ligue <a href="tel:188">188</a> (CVV, de graça, 24 horas). Se alguém corre perigo ou você acha que pode machucar alguém, ligue <a href="tel:190">190</a>.</p>`;
-const PEITO = `<p class="alerta">Dor forte no peito, falta de ar que não passa ou desmaio: não faça o exercício. Ligue <a href="tel:192">192</a>.</p>`;
 const RAIVA = `<p class="alerta">Saia de perto. Não dirija e fique longe de arma. Se acha que pode machucar alguém, ligue <a href="tel:190">190</a>.</p>`;
 
 // ---------- telas ----------
-let tela = "hoje", verDia = null, passoE = 0, entrou = false;
+let tela = "agora", verDia = null, passoE = 0, entrou = false;
 function ir(t, n) {
-  tela = t; verDia = n || null; desenhar(); scrollTo(0, 0);
+  calar(); tela = t; verDia = n || null; desenhar(); scrollTo(0, 0);
   const h = app.querySelector("h1,h2"); if (h) { h.tabIndex = -1; h.focus({preventScroll:true}); }
 }
 function desenhar() {
   nav.hidden = !S.pronto || tela === "sos"; sos.hidden = !S.pronto || !["hoje","dias","relatorio"].includes(tela);
   if (!S.pronto) { app.innerHTML = entrada(); return; }
-  nav.innerHTML = [["hoje","Hoje"],["dias","21 dias"],["relatorio","Relatório"]].map(([k, t]) => `<button data-a="ir" data-t="${k}" ${tela === k ? 'aria-current="page"' : ""}>${t}</button>`).join("");
-  app.innerHTML = ({dias:tDias, relatorio:tRelatorio, missao:tMissao, registro:tRegistro, retrato:tRetrato, sos:tSos, ajustes:tAjustes, ajuda:tAjuda}[tela] || tHoje)();
+  nav.innerHTML = [["agora","Agora"],["hoje","Meu dia"],["dias","21 dias"],["relatorio","Relatório"]].map(([k, t]) => `<button data-a="ir" data-t="${k}" ${tela === k ? 'aria-current="page"' : ""}>${t}</button>`).join("");
+  app.innerHTML = ({dias:tDias, relatorio:tRelatorio, missao:tMissao, registro:tRegistro, retrato:tRetrato, agora:tAgora, sos:tSos, ajustes:tAjustes, ajuda:tAjuda}[tela] || tHoje)();
 }
 function entrada() {
   if (passoE === 0) return `<section class="capa inicio"><img src="assets/sargento.webp" width="860" height="1121" alt="Sargento Bittencourt"><h1>Calma sob Pressão</h1><p style="font-size:19px;margin:14px 0 22px">21 dias para treinar o controle quando a pressão aperta, com um veterano das Forças Especiais.</p><button class="bt" data-a="passoE" data-n="1">Começar</button><button class="lk" data-a="importar">Já comecei em outro aparelho</button></section>`;
-  if (passoE === 1) return `<section class="pilha"><h2>Antes de começar</h2><p>Isto é treino de hábito. Não é tratamento e não substitui médico nem psicólogo.</p><p>Procure um profissional se a tristeza, o medo ou a raiva atrapalham a sua vida há semanas, se você tem crises fortes ou se já machucou alguém. Você pode usar o aplicativo junto com o tratamento.</p><p>Está grávida ou tem problema de coração, de pressão ou de pulmão? Não prenda o ar: nas partes de segurar, respire normal.</p>${CVV}<p class="mudo">Você não escreve nada, só toca. O que marcar fica neste aparelho.</p><button class="bt" data-a="passoE" data-n="2">Entendi</button></section>`;
-  return `<section class="capa"><h1>O que você sente, muita gente sente</h1><p style="font-size:19px;margin:18px 0 12px">Você só precisa se conhecer. Quanto mais treina, mais controle tem.</p><p style="font-size:19px;margin-bottom:26px">Vamos começar pelo silêncio no caos. Sente-se, ponha os pés no chão e aumente o volume.</p><button class="bt" data-a="primeira">Entrar no estado</button><p class="mudo" style="margin-top:12px">Leva ${minutos(estado(1))} minutos. O aplicativo conduz sozinho.</p></section>`;
+  if (passoE === 1) return `<section class="pilha"><h2>Antes de começar</h2><p>Isto é treino de hábito. Não é tratamento e não substitui médico nem psicólogo.</p><p>Procure um profissional se a tristeza, o medo ou a raiva atrapalham a sua vida há semanas, se você tem crises fortes ou se já machucou alguém. Você pode usar o aplicativo junto com o tratamento.</p><p>Está grávida ou tem problema de coração, de pressão ou de pulmão? Não prenda o ar: nas partes de segurar, respire normal.</p>${CVV}<p class="mudo">Você não escreve nada, só toca. O que marcar fica neste aparelho.</p><button class="bt" data-a="abrir">Entendi</button></section>`;
+}
+// Primeira tela: a pessoa escolhe o que incomoda e o Sargento conduz
+function tAgora() {
+  const g = q => `<div class="escolha">${Object.entries(CRISES).filter(([, c]) => (c.g === "duvida") === q).map(([k, c]) => `<button class="op" data-a="sosTipo" data-v="${k}"><b>${c.n}</b><span>${c.d}</span></button>`).join("")}</div>`;
+  return `<section><h1 class="perg">O que está incomodando você agora?</h1><p class="sub">Toque no que mais parece. Eu conduzo você.</p><h2 class="grupo">A pressão que chegou</h2>${g(false)}<h2 class="grupo">A dúvida que não sai</h2>${g(true)}<button class="bt sec esp" data-a="ir" data-t="hoje">Estou bem, quero treinar o dia</button><p class="mudo" style="margin:14px 0">Aumente o volume.</p>${CVV}</section>`;
 }
 function tHoje() {
   const n = verDia || atual();
@@ -201,18 +205,18 @@ function tAjuda() {
 // ---------- apertou agora: cada toque leva à próxima etapa ----------
 let C = {};
 function tSos() {
-  const c = CRISES[C.t], P = PENS[C.p], sair = voltar("hoje", 0, "Sair");
-  if (!c) return `<section class="pilha">${sair}<h1 style="font-size:clamp(34px,11vw,50px)">O que está acontecendo?</h1>${lista("sosTipo", Object.entries(CRISES).map(([k, c]) => [k, c.n, c.d]))}${CVV}</section>`;
-  if (C.e === "nivel") { F = {a:null}; return `<section class="pilha">${sair}<h2>Quanto está apertando?</h2>${C.t === "aperto" ? PEITO : C.t === "explodir" ? RAIVA : ""}${niveis("a", null)}<button class="bt sec" data-a="sosComeca">Pular e começar já</button></section>`; }
+  const c = CRISES[C.t], P = PENS[C.p], sair = voltar("agora", 0, "Sair");
+  if (!c) return tAgora();
+  if (C.e === "nivel") { F = {a:null}; return `<section class="pilha">${sair}<h2>Quanto está apertando?</h2>${C.t === "explodir" ? RAIVA : ""}${niveis("a", null)}<button class="bt sec" data-a="sosComeca">Pular e começar já</button></section>`; }
   if (C.e === "pens") return `<section class="pilha">${sair}<h2>O que sua cabeça está dizendo?</h2><p>Toque na frase mais parecida.</p>${lista("sosPens", c.p.map(k => [k, PENS[k].t]))}<button class="lk" data-a="sosSilencio">Nenhuma dessas, seguir</button></section>`;
-  if (C.e === "quebra") return `<section class="pilha">${sair}<p class="mudo">"${P.t}"</p><h1 style="font-size:clamp(32px,9.5vw,46px);text-transform:none;font-stretch:80%">${P.q}</h1>${lista("sosResp", P.r.map((t, i) => [i, t]))}</section>`;
-  if (C.e === "virada") return `<section class="pilha">${sair}<p class="virada">${P.v}</p>${C.t === "aperto" ? PEITO : ""}${fala(SARGENTO[P.s])}<button class="bt" data-a="sosSilencio">Entrar no silêncio</button>${CVV}</section>`;
+  if (C.e === "quebra") return `<section class="pilha">${sair}<p class="mudo">${c.g ? c.n : `"${P.t}"`}</p><h1 style="font-size:clamp(32px,9.5vw,46px);text-transform:none;font-stretch:80%">${P.q}</h1>${lista("sosResp", P.r.map((t, i) => [i, t]))}</section>`;
+  if (C.e === "virada") return `<section class="pilha">${sair}<p class="virada">${P.v}</p>${fala(SARGENTO[P.s])}<button class="bt" data-a="sosSilencio">Entrar no silêncio</button>${CVV}</section>`;
   if (C.e === "bom") return `<section class="pilha"><h2>Escolha o pensamento que fica</h2>${lista("sosBom", BONS.map(t => [t, t]))}</section>`;
   if (C.e === "acao") return `<section class="pilha"><h2>E agora, o que você vai fazer?</h2>${lista("sosAcao", c.a.map((t, i) => [i, t]))}</section>`;
   F = {b:null};
-  return `<section class="pilha"><h2>${C.a === null ? "Siga com calma" : "E agora, quanto está?"}</h2>${C.a === null ? "" : niveis("b", null)}<p class="virada">${c.a[C.ac]}.</p>${C.t === "explodir" ? "<p>Só volte quando esfriar. Não dirija agora e fique longe de arma.</p>" : ""}${C.t === "aperto" ? PEITO : ""}<button class="bt" data-a="sosOk">Pronto</button><button class="bt sec" data-a="sosComeca">Fazer mais uma vez</button>${CVV}</section>`;
+  return `<section class="pilha"><h2>${C.a === null ? "Siga com calma" : "E agora, quanto está?"}</h2>${C.a === null ? "" : niveis("b", null)}<p class="virada">${c.a[C.ac]}.</p>${C.t === "explodir" ? "<p>Só volte quando esfriar. Não dirija agora e fique longe de arma.</p>" : ""}<button class="bt" data-a="sosOk">Pronto</button><button class="bt sec" data-a="sosComeca">Fazer mais uma vez</button>${CVV}</section>`;
 }
-const etapaSos = e => { C.e = e; ir("sos"); };
+const etapaSos = e => { C.e = e; ir("sos"); const t = e === "quebra" ? PENS[C.p].q : e === "virada" ? PENS[C.p].v : FALAS[e]; if (t) falar(t); };
 function cumprida(n) {
   nav.hidden = sos.hidden = true;
   app.innerHTML = `<section class="capa">${ponteiro(D(n).nivel)}<h1 tabindex="-1" id="foco">Dia ${n} cumprido</h1><p style="font-size:19px;margin:16px 0 26px">${n === N ? "Vinte e um. Você foi até o fim." : `Amanhã: ${DIAS[n].t}.`}</p>${n === N ? '<button class="bt" data-a="pdf">Enviar relatório em PDF</button><button class="bt sec" style="margin-top:10px" data-a="ir" data-t="hoje">Fechar</button>' : `<button class="bt" data-a="ir" data-t="hoje">Fechar</button><button class="bt sec" style="margin-top:10px" data-a="cartao" data-n="${n}">Compartilhar</button>`}</section>`;
@@ -305,9 +309,9 @@ function importar() {
 // ---------- toques ----------
 const A = {
   passoE(n) { passoE = n; desenhar(); scrollTo(0, 0); },
-  primeira() { sessao(estado(1), () => { S.pronto = true; D(1).estado = true; if (salvar()) navigator.storage?.persist?.(); ir("hoje"); avisar("Você entrou no estado pela primeira vez."); }, () => { S.pronto = true; salvar(); entrou = true; ir("hoje"); }); },
+  abrir() { S.pronto = true; if (salvar()) navigator.storage?.persist?.(); ir("agora"); falar(FALAS.abre); },
   entrar() { entrou = true; ir("hoje"); },
-  ir(n, b) { ir(b.dataset.t, n); },
+  ir(n, b) { ir(b.dataset.t, n); if (tela === "agora") falar(FALAS.abre); },
   rever(n) { entrou = true; ir("hoje", n); },
   marca(_, b) {
     const g = b.dataset.g, v = b.dataset.v;
@@ -333,15 +337,15 @@ const A = {
   registroOk(n) { if (F.nivel === null) return avisar("Marque de 0 a 10 quanto apertou."); Object.assign(D(n), {nivel:F.nivel, origem:F.origem, reacao:F.reacao, reg:true}); depois(n, "Registro guardado."); },
   retrato(n) { ir("retrato", n); },
   retratoOk(n) { if (RETRATO.some((_, i) => F.r[i] === undefined)) return avisar("Responda as cinco para guardar."); S.retrato[n] = F.r; salvar(); ir("hoje", n); avisar("Retrato guardado."); },
-  sos() { C = {t:null, a:null, p:"", m:"", ac:0}; etapaSos("tipo"); },
-  sosTipo(_, b) { C.t = b.dataset.v; etapaSos("nivel"); },
-  sosComeca() { const c = CRISES[C.t], f = () => etapaSos("pens"); sessao([...texto("Fale", c.f), ...respira(c.r), ...presenca()], f, f); },
+  sos() { ir("agora"); falar(FALAS.abre); },
+  sosTipo(_, b) { C = {t:b.dataset.v, a:null, p:"", m:"", ac:0}; etapaSos("nivel"); },
+  sosComeca() { const c = CRISES[C.t], f = () => { if (c.p.length === 1) { C.p = c.p[0]; etapaSos("quebra"); } else etapaSos("pens"); }; sessao([...texto("Fale", c.f), ...respira(c.r), ...presenca()], f, f); },
   sosPens(_, b) { C.p = b.dataset.v; etapaSos("quebra"); },
   sosResp() { etapaSos("virada"); },
   sosSilencio() { const f = () => etapaSos("bom"); sessao(silencio([0,2,3,4,5,7]), f, f); },
   sosBom(_, b) { C.m = b.dataset.v; const f = () => etapaSos("acao"); sessao(texto("Pensamento que fica", [["Solte o ar devagar.",5,.3],[C.m,6,.6],["Agora diga em voz baixa, mais uma vez.",6,.8]]), f, f); },
   sosAcao(_, b) { C.ac = +b.dataset.v; etapaSos("fim"); },
-  sosOk() { const g = C.a !== null && F.b !== null; if (g) { S.crises.push({t:C.t, a:C.a, b:F.b, q:Date.now(), p:C.p, m:C.m}); salvar(); } entrou = true; ir("hoje"); if (g) avisar("Guardado no seu relatório."); },
+  sosOk() { const g = C.a !== null && F.b !== null; if (g) { S.crises.push({t:C.t, a:C.a, b:F.b, q:Date.now(), p:C.p, m:C.m}); salvar(); } ir("agora"); if (g) avisar("Guardado no seu relatório."); },
   cartao, importar,
   pdf() { mandar(montarPdf(folhas()), "PDF salvo. No WhatsApp, toque em anexar e escolha o arquivo."); },
   hora(_, b) { S.hora = b.dataset.v; salvar(); b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); },
@@ -354,13 +358,13 @@ let diaAberto = hoje();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (T) acordado();
-  else if (S.pronto && tela === "hoje" && hoje() !== diaAberto) { diaAberto = hoje(); entrou = false; ir("hoje"); }
+  else if (S.pronto && ["hoje","agora"].includes(tela) && hoje() !== diaAberto) { diaAberto = hoje(); entrou = false; ir("agora"); }
 });
 desenhar();
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   // Versão nova chegou: recarrega sozinho, mas nunca no meio de uma sessão nem do Apertou agora
   const tinha = !!navigator.serviceWorker.controller; let trocar = false;
-  const recarrega = () => { if (trocar && !T && S.pronto && tela === "hoje") { trocar = false; location.reload(); } };
+  const recarrega = () => { if (trocar && !T && S.pronto && ["hoje","agora"].includes(tela)) { trocar = false; location.reload(); } };
   navigator.serviceWorker.addEventListener("controllerchange", () => { trocar = tinha; recarrega(); });
   document.addEventListener("click", () => setTimeout(recarrega, 600));
   navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(g => document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") g.update().catch(() => {}); })).catch(() => {});
