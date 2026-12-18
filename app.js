@@ -41,43 +41,51 @@ let T = null, som = null, trava = null;
 function tom(f) {
   if (!S.som) return;
   try {
-    som = som || new (window.AudioContext || window.webkitAudioContext)(); som.resume();
+    if (!ligarSom()) return;
     const o = som.createOscillator(), g = som.createGain(), t = som.currentTime;
-    o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + .9);
+    o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.035, t + .06); g.gain.exponentialRampToValueAtTime(.0001, t + .9);
     o.connect(g).connect(som.destination); o.start(); o.stop(t + 1);
   } catch {}
 }
-// Voz do próprio aparelho (só textos fixos do aplicativo). Prefere a voz em português que roda sem internet.
-const calar = () => { try { speechSynthesis.cancel(); } catch {} };
-function falar(t) {
-  if (!S.som || !("speechSynthesis" in window)) return;
-  try {
-    calar(); const v = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)), br = v.filter(v => /br/i.test(v.lang));
-    const voz = br.find(v => v.localService) || v.find(v => v.localService); if (!voz) return;
-    const u = new SpeechSynthesisUtterance(t); u.voice = voz; u.lang = voz.lang; u.rate = .92; speechSynthesis.speak(u);
-  } catch {}
+// Voz do Sargento: áudios prontos em voz/ (lista em voz.js). Sem áudio, fica só o texto. Nunca usa a voz do aparelho.
+const audios = new Map(); let tocando = null;
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {} // iPhone no silencioso também toca
+function ligarSom() { try { som = som || new (window.AudioContext || window.webkitAudioContext)(); som.resume(); } catch {} return som; }
+function carregar(t) {
+  if (!VOZ[t] || !ligarSom()) return null;
+  if (!audios.has(t)) audios.set(t, fetch("voz/" + VOZ[t]).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => som.decodeAudioData(b, ok, no))).catch(() => { audios.delete(t); return null; }));
+  return audios.get(t);
 }
-try { speechSynthesis.getVoices(); } catch {}
+const calar = () => { try { tocando?.stop(); } catch {} tocando = null; };
+async function falar(t, de = 0) {
+  calar(); if (!S.som) return;
+  const s = T, i = T?.i, ini = Date.now(), b = await carregar(t);
+  if (!b || T !== s || T?.i !== i || T?.pausa || !S.som || Date.now() - ini > 1500) return; // chegou tarde: não fala por cima da próxima cena
+  if (de >= b.duration) return;
+  calar(); const f = som.createBufferSource(); f.buffer = b; f.connect(som.destination); f.start(0, de); tocando = f;
+}
 async function acordado() { try { trava = await navigator.wakeLock?.request("screen"); } catch {} }
 
 const texto = (g, l) => l.map(([t, s, e = .4]) => ({g, t, s, e}));
-const respira = (k, v = RESP[k].v) => [{g:"Respiração", t:`${RESP[k].n}. ${RESP[k].d}`, s:6, e:.4}, ...Array.from({length:v}, () => RESP[k].c.map(([t, s, e]) => ({g:"Respiração", t, s, e, r:1}))).flat()];
+const respira = (k, v = RESP[k].v) => [{g:"Respiração", t:`${RESP[k].n}. ${RESP[k].d}`, s:9, e:.4}, ...Array.from({length:v}, () => RESP[k].c.map(([t, s, e]) => ({g:"Respiração", t, s, e, r:1}))).flat()];
 const presenca = (n = 6) => texto("Presença", PRESENCA.slice(0, n));
+const feliz = () => FELIZ.map(([t, s, e, r]) => ({g:"Momento feliz", t, s, e, r}));
 const silencio = l => texto("Silêncio no caos", l ? l.map(i => SILENCIO[i]) : SILENCIO);
 // A cada semana, mais silêncio
-const estado = n => [...respira(DIAS[n-1].r, 3), ...presenca(n === 2 ? 9 : 6), ...silencio(n <= 7 ? [1,3,4,5,7] : null)];
+const estado = n => [...respira(DIAS[n-1].r, 3), ...presenca(n === 2 ? 9 : 6), ...feliz(), ...silencio(n <= 7 ? [1,3,4,5,7] : null)];
 const minutos = l => Math.max(1, Math.round(l.reduce((a, p) => a + p.s, 0) / 60));
 
 function sessao(l, fim, sair) {
   T = {l, i:-1, pausa:false, fim, sair}; nav.hidden = sos.hidden = true; $("#aviso").classList.remove("on"); acordado();
   app.innerHTML = `<div class="palco"><div class="barra"><i id="bar" style="width:0"></i></div><h2 tabindex="-1" id="foco"></h2><div class="meio"><div class="roda"><i></i><b id="num"></b></div><p class="passo" id="txt" aria-live="polite"></p></div><p class="mudo">Ficou tonto? Pare e respire normal. Não faça dirigindo.</p><div class="pontas"><button class="lk" data-a="sairGuia">Sair</button><button class="lk" data-a="pausar" id="pausa">Pausar</button><button class="lk" data-a="som" id="som">${S.som ? "Som ligado" : "Som desligado"}</button><button class="lk" data-a="pular">Pular</button></div></div>`;
   $(".roda i").offsetWidth; T.id = setInterval(passo, 100); cena(); $("#foco").focus({preventScroll:true});
+  if (S.som) new Set(l.map(p => p.t)).forEach(carregar);
 }
 function cena() {
   const p = T.l[++T.i];
   if (!p) { const f = T.fim; pararGuia(); return f(); }
   T.resta = p.s; T.ate = Date.now() + p.s * 1000;
-  $("#foco").textContent = p.g; $("#txt").textContent = p.t; $("#txt").classList.toggle("curto", !!p.r); $("#num").textContent = p.r ? p.s : "";
+  $("#foco").textContent = p.g; $("#txt").textContent = p.t; $("#txt").classList.toggle("curto", !!p.r && p.t.length < 32); $("#num").textContent = p.r ? p.s : "";
   $("#bar").style.width = T.i / T.l.length * 100 + "%"; escala(p.e, p.r ? p.s : Math.min(p.s, 4)); falar(p.t);
   if (p.r) { tom(p.e === 1 ? 392 : 294); navigator.vibrate?.(p.e === 1 ? 60 : 30); }
 }
@@ -128,13 +136,13 @@ function tHoje() {
   const n = verDia || atual();
   if (n > N) return `<section class="pilha"><h1>Você foi até o fim</h1><p style="font-size:19px">21 dias. O botão Apertou agora continua aqui para quando precisar.</p><button class="bt sec" data-a="pdf">Enviar relatório em PDF</button><button class="bt sec" data-a="ir" data-t="relatorio">Ver o que mudou</button><button class="bt sec" data-a="cartao" data-n="${N}">Compartilhar a conquista</button><button class="lk" data-a="recomecar">Recomeçar do dia 1</button>${livro()}</section>`;
   const x = DIAS[n-1], d = S.dias[n] || {}, s = Math.floor((n-1) / 7), min = minutos(estado(n));
-  if (aberto(n) && !d.estado && !entrou && !verDia) return `<section class="capa porta"><p class="tit">Dia ${n}</p><h1>Primeiro, o silêncio</h1><p style="font-size:19px;margin:16px 0 26px">Antes de abrir o dia, entre no estado. ${RESP[x.r].n}, presença e silêncio no caos.</p><button class="bt" data-a="estado" data-n="${n}">Entrar no estado, ${min} min</button><button class="lk" data-a="entrar">Agora não, abrir o dia</button></section>`;
+  if (aberto(n) && !d.estado && !entrou && !verDia) return `<section class="capa porta"><p class="tit">Dia ${n}</p><h1>Primeiro, o silêncio</h1><p style="font-size:19px;margin:16px 0 26px">Antes de abrir o dia, entre no estado. ${RESP[x.r].n}, presença, o seu momento mais feliz e o silêncio no caos.</p><button class="bt" data-a="estado" data-n="${n}">Entrar no estado, ${min} min</button><button class="lk" data-a="entrar">Agora não, abrir o dia</button></section>`;
   const trilho = Array.from({length:N}, (_, i) => `<i class="${feito(i+1) ? "ok" : i+1 === n ? "hj" : ""}"></i>`).join("");
   const topo = `<div class="topo"><h1>Dia ${n}</h1><p><span class="tit">${SEMANAS[s].nome}</span><br><span class="mudo">semana ${s+1} de 3</span></p></div><div class="trilho" role="img" aria-label="${total()} de ${N} dias cumpridos">${trilho}</div>`;
   if (!aberto(n)) return `<section>${topo}<h2>Por hoje é isso</h2>${ponteiro(S.dias[n-1]?.nivel ?? null)}<p style="margin:14px 0 24px">O dia ${n} abre amanhã. Se a pressão apertar antes, use o botão aqui embaixo.</p><button class="bt sec" data-a="rever" data-n="${n-1}">Rever o dia ${n-1}</button></section>`;
   return `<section>${topo}${ponteiro(d.reg ? d.nivel : null)}
   ${[1, N].includes(n) ? tarefa("retrato", !!S.retrato[n], n === 1 ? "Retrato de partida" : "Retrato de chegada", n === 1 ? "Cinco toques rápidos, para comparar no fim." : "As mesmas cinco perguntas do dia 1.", n) : ""}
-  ${tarefa("estado", d.estado, "Entrar no estado", `${RESP[x.r].n}, presença e silêncio, ${min} min`, n)}
+  ${tarefa("estado", d.estado, "Entrar no estado", `Respiração, presença, momento feliz e silêncio, ${min} min`, n)}
   ${tarefa("missao", d.missao, x.t, d.missao ? "Toque para reler." : "Uma história curta e uma missão para hoje", n)}
   ${tarefa("registro", d.reg, "Registro da pressão", d.reg ? `${d.reacao || "Anotado"}${d.origem ? " · " + d.origem : ""}` : "No fim do dia: de 0 a 10, quanto apertou?", n)}
   <p class="mudo esp">${SEMANAS[s].frase}</p></section>`;
@@ -152,7 +160,7 @@ function tRetrato() {
   return `<section class="pilha">${voltar("hoje", n, "Voltar ao dia " + n)}<h2>${n === 1 ? "Retrato de partida" : "Retrato de chegada"}</h2><p>Nos últimos sete dias, com que frequência isso aconteceu? Serve só para você se comparar. Não é diagnóstico.</p>${RETRATO.map((t, i) => `<fieldset class="esp"><legend>${t}</legend><div class="chips">${FREQ.map((f, v) => `<button data-a="marca" data-g="r${i}" data-v="${v}" aria-pressed="${F.r[i] === v}">${f}</button>`).join("")}</div></fieldset>`).join("")}<button class="bt esp" data-a="retratoOk" data-n="${n}">Guardar retrato</button></section>`;
 }
 function tDias() {
-  const av = [...Object.entries(RESP).map(([k, r]) => [k, r.n, r.d]), ["presenca","Presença do sniper","Três que vê, dois que ouve, um que sente. Depois, um só de cada."], ["silencio","Silêncio no caos","Limpe a cabeça e fique no intervalo."]];
+  const av = [...Object.entries(RESP).map(([k, r]) => [k, r.n, r.d]), ["presenca","Presença do sniper","Três que vê, dois que ouve, um que sente. Depois, um só de cada."], ["feliz","Momento feliz","Lembre do seu melhor momento enquanto respira."], ["silencio","Silêncio no caos","Limpe a cabeça e fique no intervalo."]];
   return `<section><h2 style="margin-bottom:26px">21 dias</h2>${SEMANAS.map((s, i) => `<h3>Semana ${i+1}: ${s.nome}</h3><p class="mudo">${s.frase}</p><div class="grade">${Array.from({length:7}, (_, j) => { const n = i*7+j+1, ok = feito(n), ab = aberto(n); return `<button class="${ok ? "ok" : n === atual() ? "hj" : ""}" ${ab ? "" : "disabled"} data-a="rever" data-n="${n}" aria-label="Dia ${n}${ok ? ", cumprido" : ab ? "" : ", fechado"}">${n}</button>`; }).join("")}</div>`).join("")}<h3>Treinar a qualquer hora</h3><p class="mudo" style="margin-bottom:10px">Cada um leva cerca de um minuto.</p>${lista("avulso", av)}</section>`;
 }
 
@@ -309,11 +317,11 @@ const A = {
   },
   varios(_, b) { const v = b.dataset.v, on = !F.sel.includes(v); F.sel = on ? [...F.sel, v] : F.sel.filter(x => x !== v); b.setAttribute("aria-pressed", on); },
   estado(n) { entrou = true; sessao(estado(n), () => { D(n).estado = true; depois(n, "Guarde essa calma para o dia."); }, () => ir("hoje", n)); },
-  avulso(_, b) { const k = b.dataset.v; sessao(RESP[k] ? respira(k) : k === "presenca" ? presenca(9) : silencio(), () => { ir("dias"); avisar("Treino feito."); }, () => ir("dias")); },
+  avulso(_, b) { const k = b.dataset.v; sessao(RESP[k] ? respira(k) : k === "presenca" ? presenca(9) : k === "feliz" ? feliz() : silencio(), () => { ir("dias"); avisar("Treino feito."); }, () => ir("dias")); },
   pausar() {
     T.pausa = !T.pausa; const p = T.l[T.i];
     if (T.pausa) { calar(); T.falta = T.ate - Date.now(); const i = $(".roda i"), m = getComputedStyle(i).transform; i.style.transitionDuration = "0s"; i.style.transform = m; }
-    else { T.ate = Date.now() + T.falta; escala(p.e, Math.max(.1, T.falta / 1000)); }
+    else { T.ate = Date.now() + T.falta; escala(p.e, Math.max(.1, T.falta / 1000)); falar(p.t, p.s - T.falta / 1000); }
     $("#pausa").textContent = T.pausa ? "Continuar" : "Pausar";
   },
   pular() { const g = T.l[T.i].g; while (T.i + 1 < T.l.length && T.l[T.i + 1].g === g) T.i++; T.pausa = false; $("#pausa").textContent = "Pausar"; cena(); },
@@ -331,7 +339,7 @@ const A = {
   sosPens(_, b) { C.p = b.dataset.v; etapaSos("quebra"); },
   sosResp() { etapaSos("virada"); },
   sosSilencio() { const f = () => etapaSos("bom"); sessao(silencio([0,2,3,4,5,7]), f, f); },
-  sosBom(_, b) { C.m = b.dataset.v; const f = () => etapaSos("acao"); sessao(texto("Pensamento que fica", [["Solte o ar devagar.",5,.3],[C.m,6,.6],["Diga em voz baixa, mais uma vez.",6,.8]]), f, f); },
+  sosBom(_, b) { C.m = b.dataset.v; const f = () => etapaSos("acao"); sessao(texto("Pensamento que fica", [["Solte o ar devagar.",5,.3],[C.m,6,.6],["Agora diga em voz baixa, mais uma vez.",6,.8]]), f, f); },
   sosAcao(_, b) { C.ac = +b.dataset.v; etapaSos("fim"); },
   sosOk() { const g = C.a !== null && F.b !== null; if (g) { S.crises.push({t:C.t, a:C.a, b:F.b, q:Date.now(), p:C.p, m:C.m}); salvar(); } entrou = true; ir("hoje"); if (g) avisar("Guardado no seu relatório."); },
   cartao, importar,

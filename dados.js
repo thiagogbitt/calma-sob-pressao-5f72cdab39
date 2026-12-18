@@ -5,7 +5,7 @@ const CONFIG = {
   // Pôr true quando os 21 áudios gravados estiverem em audios/dia-01.mp3 até audios/dia-21.mp3
   audios: false,
   linkLivro: "https://thiagogbitt.github.io/livroateofim/",
-  versao: "2.0"
+  versao: "2.1"
 };
 
 const SEMANAS = [
@@ -22,7 +22,7 @@ const RESP = {
   caixa: { n:"Respiração em caixa", d:"4 puxa, 4 segura, 4 solta, 4 segura.", c:[["Puxe o ar",4,1],["Segure",4,1],["Solte o ar",4,.4],["Segure",4,.4]], v:4 },
   longa: { n:"Respiração 6 por 12", d:"Puxe em 6. Solte pela boca em 12.", c:[["Puxe o ar",6,1],["Solte pela boca, bem devagar",12,.4]], v:4 },
   pausa: { n:"Pausa do sniper", d:"Puxe, solte e fique no silêncio antes do próximo ar.", c:[["Puxe o ar",4,1],["Solte o ar",6,.4],["Silêncio",3,.4]], v:5 },
-  curta: { n:"Respiração 4 por 6", d:"Sem prender o ar. Solte mais longo do que puxou.", c:[["Puxe leve, pelo nariz",4,1],["Solte pela boca",6,.4]], v:6 }
+  curta: { n:"Respiração 4 por 6", d:"Sem prender o ar. Solte mais longo do que puxou.", c:[["Puxe o ar leve, pelo nariz",4,1],["Solte o ar pela boca",6,.4]], v:6 }
 };
 
 // Presença: 3 coisas que vê, 2 que ouve, 1 que sente. Depois, uma só de cada, cada vez mais fundo.
@@ -35,8 +35,23 @@ const PRESENCA = [
   ["Um som só. Siga esse som.",9,.34],
   ["Uma sensação só. Fique nela.",9,.25],
   ["Mais fundo. Um detalhe do que você vê.",8,.18],
-  ["Um detalhe desse som.",7,.13],
+  ["Agora, um detalhe desse som.",7,.13],
   ["E o peso do seu corpo, onde ele encosta.",8,.1]
+];
+
+// Momento feliz: a lembrança vem junto com a respiração (puxa em 5, solta em 7, sem prender o ar).
+// Não ensina gesto nem gatilho de memória: isso é da mentoria. [texto, segundos, tamanho do círculo, respiração]
+const FELIZ = [
+  ["Continue respirando. Lembre do momento mais feliz da sua vida. O primeiro que vier.",10,.4],
+  ["Se essa lembrança machucar, troque por outra, mais simples.",6,.4],
+  ["Agora, puxe o ar e volte para lá.",5,1,1],
+  ["Solte o ar devagar. Veja onde você estava.",7,.4,1],
+  ["Puxe o ar. Veja quem estava com você.",5,1,1],
+  ["Solte o ar. Ouça as vozes, os sons daquele dia.",7,.4,1],
+  ["Puxe o ar. Sinta de novo essa alegria.",5,1,1],
+  ["Solte o ar. Deixe a alegria tomar o corpo.",7,.4,1],
+  ["Puxe o ar com ela no peito.",5,1,1],
+  ["Solte o ar. Essa alegria é sua.",7,.4,1]
 ];
 
 // Silêncio no caos: limpa o pensamento e fica no intervalo
@@ -106,7 +121,7 @@ const CRISES = {
     p:["errado","estrago","pensar","conta","funciona"],
     a:["Vou cuidar disso amanhã cedo","Vou deixar o celular longe","Vou voltar para quem está comigo"] },
   aperto: { n:"Peito apertado", d:"Ansiedade, coração acelerado.", r:"curta",
-    f:[["Sente-se. Os dois pés no chão.",6],["Diga em voz alta: eu vou respirar devagar.",7],["Se a dor é forte, pare e ligue 192. Se não é, vamos devagar.",6]],
+    f:[["Procure um lugar e sente. Os dois pés no chão.",6],["Diga em voz alta: eu vou respirar devagar.",7],["Se a dor é forte, pare e ligue 192. Se não é, vamos devagar.",9]],
     p:["comigo","soeu","passar","conta","funciona"],
     a:["Vou ligar para alguém de confiança","Vou beber água e ficar sentado","Vou marcar um médico para conferir"] },
   decidir: { n:"Vou falar ou decidir sob pressão", d:"Reunião, conversa difícil, cobrança.", r:"caixa",
