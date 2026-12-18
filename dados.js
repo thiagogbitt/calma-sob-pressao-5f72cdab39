@@ -5,7 +5,7 @@ const CONFIG = {
   // Pôr true quando os 21 áudios gravados estiverem em audios/dia-01.mp3 até audios/dia-21.mp3
   audios: false,
   linkLivro: "https://thiagogbitt.github.io/livroateofim/",
-  versao: "2.1"
+  versao: "2.2"
 };
 
 const SEMANAS = [

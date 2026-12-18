@@ -192,7 +192,7 @@ function tRelatorio() {
 }
 const livro = () => CONFIG.linkLivro ? `<p class="mudo esp">Várias histórias daqui estão no livro Até o Fim. <a href="${CONFIG.linkLivro}" target="_blank" rel="noopener" style="color:var(--creme)">Ver o livro</a></p>` : "";
 function tAjustes() {
-  return `<section class="pilha">${voltar("relatorio")}<h2>Ajustes e cópia</h2><h3>Lembrete diário</h3><div class="chips">${HORAS.map(h => `<button data-a="hora" data-v="${h}" aria-pressed="${S.hora === h}">${h}</button>`).join("")}</div><button class="bt sec" data-a="agenda">Pôr na agenda do celular</button><h3 class="esp">Cópia de segurança</h3><p>Tudo mora neste aparelho. Guarde uma cópia antes de trocar de celular ou limpar o navegador.</p><button class="bt sec" data-a="exportar">Salvar cópia</button><button class="bt sec" data-a="importar">Abrir uma cópia</button><button class="lk" data-a="ir" data-t="ajuda">Ajuda e limites</button>${livro()}</section>`;
+  return `<section class="pilha">${voltar("relatorio")}<h2>Ajustes e cópia</h2><h3>Lembrete diário</h3><div class="chips">${HORAS.map(h => `<button data-a="hora" data-v="${h}" aria-pressed="${S.hora === h}">${h}</button>`).join("")}</div><button class="bt sec" data-a="agenda">Pôr na agenda do celular</button><h3 class="esp">Cópia de segurança</h3><p>Tudo mora neste aparelho. Guarde uma cópia antes de trocar de celular ou limpar o navegador.</p><button class="bt sec" data-a="exportar">Salvar cópia</button><button class="bt sec" data-a="importar">Abrir uma cópia</button><button class="lk" data-a="ir" data-t="ajuda">Ajuda e limites</button><p class="mudo">Versão ${CONFIG.versao}</p>${livro()}</section>`;
 }
 function tAjuda() {
   return `<section class="pilha">${voltar("ajustes")}<h2>Ajuda e limites</h2>${CVV}<h3>Quando procurar um profissional</h3><p>Se o sofrimento dura semanas, se as crises se repetem, se você bebe ou usa algo para aguentar, ou se já machucou alguém. No SUS, procure a UBS ou o CAPS da sua cidade.</p><h3>Dor no peito</h3><p>Dor forte, falta de ar que não passa ou desmaio pedem socorro. Ligue <a class="tel" href="tel:192">192</a> (SAMU).</p><h3>Violência em casa</h3><p>Se você sofre ou vê violência contra a mulher, ligue <a class="tel" href="tel:180">180</a>. Em perigo imediato, <a class="tel" href="tel:190">190</a>. Criança, idoso ou pessoa com deficiência em risco: ligue <a class="tel" href="tel:100">100</a>.</p><h3>Respiração</h3><p>Não prenda o ar se você está grávida ou tem problema de coração, de pressão ou de pulmão. Use a respiração 4 por 6 e fale com o seu médico.</p><h3>Perdi um dia</h3><p>O dia espera por você. Continue de onde parou.</p></section>`;
@@ -357,4 +357,11 @@ document.addEventListener("visibilitychange", () => {
   else if (S.pronto && tela === "hoje" && hoje() !== diaAberto) { diaAberto = hoje(); entrou = false; ir("hoje"); }
 });
 desenhar();
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  // Versão nova chegou: recarrega sozinho, mas nunca no meio de uma sessão nem do Apertou agora
+  const tinha = !!navigator.serviceWorker.controller; let trocar = false;
+  const recarrega = () => { if (trocar && !T && S.pronto && tela === "hoje") { trocar = false; location.reload(); } };
+  navigator.serviceWorker.addEventListener("controllerchange", () => { trocar = tinha; recarrega(); });
+  document.addEventListener("click", () => setTimeout(recarrega, 600));
+  navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(g => document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") g.update().catch(() => {}); })).catch(() => {});
+}
